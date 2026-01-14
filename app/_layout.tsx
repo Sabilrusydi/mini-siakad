@@ -1,24 +1,49 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { Slot } from 'expo-router';
+import { AppProvider } from '../context/AppContext';
+import { AuthProvider } from '../context/AuthContext';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+/**
+ * Notification handler
+ * WAJIB diletakkan di luar component
+ */
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    /**
+     * Request permission notification
+     * Web TIDAK didukung → harus dicek
+     */
+    async function setupNotification() {
+      if (Platform.OS === 'web') return;
+
+      const { status } =
+        await Notifications.getPermissionsAsync();
+
+      if (status !== 'granted') {
+        await Notifications.requestPermissionsAsync();
+      }
+    }
+
+    setupNotification();
+  }, []);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <AuthProvider>
+      <AppProvider>
+        <Slot />
+      </AppProvider>
+    </AuthProvider>
   );
 }
